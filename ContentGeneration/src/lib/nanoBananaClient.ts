@@ -1,8 +1,9 @@
 import type { AdFormat } from "../types/campaign";
 import { getGeminiApiKey } from "./envGemini";
 
+/** Nano Banana 1 (stable) — voir https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-image */
 const NANO_BANANA_MODEL =
-  process.env.NANO_BANANA_MODEL?.trim() || "gemini-3.1-flash-image-preview";
+  process.env.NANO_BANANA_MODEL?.trim() || "gemini-2.5-flash-image";
 
 export async function generateImageWithNanoBanana(prompt: string, aspectRatio: AdFormat) {
   const apiKey = getGeminiApiKey();

@@ -1,9 +1,4 @@
-import path from "node:path";
-import { config as dotenvConfig } from "dotenv";
-
-const root = process.cwd();
-dotenvConfig({ path: path.resolve(root, ".env") });
-dotenvConfig({ path: path.resolve(root, ".env.local"), override: true });
+import "./loadContentGenerationDotenv.js";
 
 /** Trimmed API key, or undefined if missing / blank */
 export function getGeminiApiKey(): string | undefined {

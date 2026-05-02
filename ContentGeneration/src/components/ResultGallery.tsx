@@ -8,8 +8,8 @@ interface ResultGalleryProps {
 export function ResultGallery({ images }: ResultGalleryProps) {
   return (
     <div className="grid">
-      {images.map((img) => (
-        <ImageCard key={`${img.angleId}-${img.format}-${img.usage}`} image={img} />
+      {images.map((img, index) => (
+        <ImageCard key={`${img.angleId}-${img.format}-${img.usage}-${index}`} image={img} />
       ))}
     </div>
   );

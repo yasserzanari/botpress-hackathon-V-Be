@@ -1,3 +1,5 @@
+import './loadDotenv.js'
+
 import express from 'express'
 import cors from 'cors'
 import morgan from 'morgan'
@@ -22,7 +24,7 @@ const app = express()
 app.disable('x-powered-by')
 app.use(cors())
 app.use(morgan('dev'))
-app.use(express.json({ limit: '4mb' }))
+app.use(express.json({ limit: '50mb' }))
 
 // Serve generated assets (images copied into /assets)
 app.use('/generated', express.static(env.GENERATED_SITES_ROOT))

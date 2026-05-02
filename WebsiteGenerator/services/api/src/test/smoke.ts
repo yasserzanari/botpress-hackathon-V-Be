@@ -67,7 +67,7 @@ async function main() {
     const app = express()
     app.use(cors())
     app.use(morgan('tiny'))
-    app.use(express.json({ limit: '4mb' }))
+    app.use(express.json({ limit: '50mb' }))
 
     const env = {
       PORT: 8080,

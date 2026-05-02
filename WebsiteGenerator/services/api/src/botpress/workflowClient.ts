@@ -4,6 +4,7 @@ import {
   QualityReportSchema,
   WebsiteInputSchema,
   type GenerateWebsiteResult,
+  type WebsiteInput,
 } from '@website-generator/adk'
 
 export type WorkflowClientOptions = {
@@ -13,24 +14,11 @@ export type WorkflowClientOptions = {
   botpressBridgeTimeoutMs?: number
 }
 
-/**
- * Express reste la façade HTTP : soit workflow legacy `@website-generator/adk`,
- * soit bridge ADK local (`BOTPRESS_BRIDGE_URL`) qui exécute `adk.execute` + tools.
- */
-export async function runGenerateWebsiteWorkflow(
-  input: unknown,
+async function generateWebsiteViaBridge(
+  validated: WebsiteInput,
   opts: WorkflowClientOptions,
 ): Promise<GenerateWebsiteResult> {
-  const validated = WebsiteInputSchema.parse(input)
-
-  const bridgeUrl = opts.botpressBridgeUrl?.trim()
-  if (!bridgeUrl) {
-    return await generateWebsiteWorkflow(validated, {
-      generatedSitesRoot: opts.generatedSitesRoot,
-      maxFixIterations: opts.maxFixIterations,
-    })
-  }
-
+  const bridgeUrl = opts.botpressBridgeUrl!.trim()
   const base = bridgeUrl.replace(/\/$/, '')
   const timeoutMs = opts.botpressBridgeTimeoutMs ?? 120_000
   const controller = new AbortController()
@@ -94,5 +82,37 @@ export async function runGenerateWebsiteWorkflow(
     throw e
   } finally {
     clearTimeout(kill)
+  }
+}
+
+/**
+ * Tente le bridge Botpress si `BOTPRESS_BRIDGE_URL` est défini ;
+ * en cas d’échec (port occupé, timeout, erreur HTTP) → workflow **`@website-generator/adk`** local pour que POST `/api/generate-website` fonctionne sans bridge.
+ */
+export async function runGenerateWebsiteWorkflow(
+  input: unknown,
+  opts: WorkflowClientOptions,
+): Promise<GenerateWebsiteResult> {
+  const validated = WebsiteInputSchema.parse(input)
+
+  const localOpts = {
+    generatedSitesRoot: opts.generatedSitesRoot,
+    maxFixIterations: opts.maxFixIterations,
+  }
+
+  const bridgeUrl = opts.botpressBridgeUrl?.trim()
+  if (!bridgeUrl) {
+    return await generateWebsiteWorkflow(validated, localOpts)
+  }
+
+  try {
+    return await generateWebsiteViaBridge(validated, opts)
+  } catch (e: unknown) {
+    const msg = String(e instanceof Error ? e.message : e)
+    if (msg.startsWith('BRIDGE_UNAVAILABLE')) {
+      console.warn('[WG api] Bridge indisponible — bascule workflow ADK local:', msg.slice(0, 240))
+      return await generateWebsiteWorkflow(validated, localOpts)
+    }
+    throw e
   }
 }

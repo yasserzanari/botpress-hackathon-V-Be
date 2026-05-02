@@ -31,7 +31,7 @@ MVP full-stack pour generer des campagnes publicitaires avec Botpress, Gemini et
 npm install
 ```
 
-Creer `.env` depuis l'exemple:
+Creer **`ContentGeneration/.env`** depuis l'exemple (les clés **`GEMINI_API_KEY`**, Botpress, etc. sont lues **dans ce dossier**, même si la commande npm est lancée depuis la racine du dépôt ; voir `src/lib/loadContentGenerationDotenv.ts`).
 
 ```powershell
 Copy-Item .env.example .env
@@ -81,6 +81,13 @@ npm run dev
 - `POST /api/images/generate`
 - `POST /api/copy/generate`
 - `GET /api/health`
+
+### Integration frontend V!BE (`frontend/` du repo hackathon)
+
+- `POST /api/vibe/map` — corps formulaire V!BE + option `productImageUrls` → JSON valide pour `campaignSchema`.
+- `POST /api/vibe/brief` — identique à `/map` (alias debug).
+- `POST /api/vibe/uploads` — multipart, champ fichiers **`images`** → `{ urls }` (URLs absolues ; configurer **`ADFORGE_PUBLIC_URL`** si besoin).
+- `POST /api/website/generate-from-campaign` — `{ campaignId }` ou `{ campaign }` → appelle **WebsiteGenerator** (`WEBSITE_GENERATOR_URL`, défaut `http://127.0.0.1:8080`) et renvoie `previewAbsoluteUrl`.
 
 ## Mode mock
 

@@ -2,7 +2,8 @@ export type WorkflowProgressStep =
   | "botpress"
   | "marketResearch"
   | "marketingAnalysis"
-  | "anglesCopy"
+  | "adAngles"
+  | "adCopy"
   | "imagePrompts"
   | "generatedImages"
   | "finalRecommendation"
@@ -10,7 +11,18 @@ export type WorkflowProgressStep =
 
 export interface WorkflowProgressEvent {
   step: WorkflowProgressStep;
-  phase: "start" | "done";
-  /** Present when phase is done */
+  phase: "start" | "done" | "progress";
   payload?: unknown;
+  /** Libellé aligné sur les logs `[generate_ad_campaign]` */
+  label: string;
+  /** Sous-texte (ex. image k/N, angles vs copies) */
+  subtitle?: string;
+  /** Étapes majeures terminées après cet événement (voir workflow) */
+  milestonesCompleted: number;
+  /** Total d’étapes majeures (actualisé après « image prompts ») */
+  milestonesTotal: number;
+  /** Position active affichée (1-based), pendant start/progress */
+  activeStepNumber: number;
+  /** Estimation serveur du temps restant (secondes) */
+  estimatedRemainingSeconds: number;
 }

@@ -1,3 +1,5 @@
+import "../lib/loadContentGenerationDotenv.js";
+
 import cors from "cors";
 import express from "express";
 import { getGeminiApiKey, isGeminiConfigured } from "../lib/envGemini";
@@ -6,6 +8,7 @@ import { ZodError } from "zod";
 import { campaignSchema } from "../lib/campaignSchema";
 import { generateGeminiText } from "../lib/geminiTextClient";
 import { generateImageWithNanoBanana } from "../lib/nanoBananaClient";
+import { mountCampaignAssetRoutes } from "../lib/campaignAssetStorage";
 import { saveCampaign, getCampaign } from "../lib/storage";
 import { generateAdCampaignWorkflow } from "./workflow/generateAdCampaign";
 import { mountVibeRoutes } from "./vibeRoutes";
@@ -13,10 +16,12 @@ import { mountWebsiteRoutes } from "./websiteRoutes";
 
 const app = express();
 const port = Number(process.env.PORT || 8787);
+const listenHost = (process.env.HOST ?? process.env.ADFORGE_HOST ?? "0.0.0.0").trim() || "0.0.0.0";
 
 app.use(cors());
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "50mb" }));
 
+mountCampaignAssetRoutes(app);
 mountVibeRoutes(app);
 mountWebsiteRoutes(app);
 
@@ -31,7 +36,7 @@ app.get("/api/config", (_req, res) => {
     geminiConfigured: isGeminiConfigured(),
     mockMode: !isGeminiConfigured(),
     geminiTextModel: process.env.GEMINI_TEXT_MODEL?.trim() || "gemini-3.1-pro-preview",
-    nanoBananaModel: process.env.NANO_BANANA_MODEL?.trim() || "gemini-3.1-flash-image-preview",
+    nanoBananaModel: process.env.NANO_BANANA_MODEL?.trim() || "gemini-2.5-flash-image",
     botpressMode: botpress.mode,
     botpressWorkflowId: botpress.workflowId,
   });
@@ -40,8 +45,8 @@ app.get("/api/config", (_req, res) => {
 app.post("/api/campaigns/generate", async (req, res) => {
   try {
     const parsed = campaignSchema.parse(req.body);
-    const workflowResult = await generateAdCampaignWorkflow(parsed);
-    const saved = saveCampaign(workflowResult);
+    const { campaignPayload, campaignId } = await generateAdCampaignWorkflow(parsed);
+    const saved = await saveCampaign(campaignPayload, { id: campaignId });
     res.json(saved);
   } catch (error) {
     console.error("[/api/campaigns/generate] error:", error);
@@ -74,10 +79,10 @@ app.post("/api/campaigns/generate-stream", async (req, res) => {
       resAny.flush?.();
     };
 
-    const workflowResult = await generateAdCampaignWorkflow(parsed, {
+    const { campaignPayload, campaignId } = await generateAdCampaignWorkflow(parsed, {
       onProgress: (event) => send({ type: "progress", ...event }),
     });
-    const saved = saveCampaign(workflowResult);
+    const saved = await saveCampaign(campaignPayload, { id: campaignId });
     send({ type: "complete", campaign: saved });
     res.end();
   } catch (error) {
@@ -98,8 +103,8 @@ app.post("/api/campaigns/generate-stream", async (req, res) => {
   }
 });
 
-app.get("/api/campaigns/:id", (req, res) => {
-  const campaign = getCampaign(req.params.id);
+app.get("/api/campaigns/:id", async (req, res) => {
+  const campaign = await getCampaign(req.params.id);
   if (!campaign) {
     res.status(404).json({ error: "Campaign not found" });
     return;
@@ -140,8 +145,8 @@ app.post("/api/copy/generate", async (req, res) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`AdForge API running on http://localhost:${port}`);
+app.listen(port, listenHost, () => {
+  console.log(`AdForge API listening on http://${listenHost}:${port}`);
   const bp = getBotpressStatus();
   console.log(
     `[env] Botpress: mode=${bp.mode} workflow="${bp.workflowId}"`,

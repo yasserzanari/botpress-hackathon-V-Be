@@ -13,6 +13,9 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body data-page="results">
+    <div id="globalLoadingBar" class="global-loading-bar hidden" role="progressbar" aria-busy="false" aria-valuemin="0" aria-valuemax="100" aria-hidden="true">
+      <div class="global-loading-bar__track"><div class="global-loading-bar__fill"></div></div>
+    </div>
     <div class="page-shell">
       <div class="bg-band bg-band-one" aria-hidden="true"></div>
       <div class="bg-band bg-band-two" aria-hidden="true"></div>
@@ -41,6 +44,8 @@
           <article class="strategy-card" id="strategyCard">
             <p>Start on the Questions page to generate a new strategy.</p>
           </article>
+          <p id="campaignSourceBanner" class="campaign-source-banner hidden" role="status"></p>
+          <div id="campaignOutputs" class="campaign-outputs hidden" aria-label="ContentGeneration outputs"></div>
           <div class="approval-actions" id="approvalActions">
             <button class="primary-btn" id="approvePlanBtn">Approve Plan</button>
             <button class="soft-btn" id="regenerateBtn">Regenerate Plan</button>
@@ -53,6 +58,23 @@
             <p>Your approved rollout is organized by channel and best posting windows.</p>
           </div>
           <div class="channel-stack" id="channelStack"></div>
+        </section>
+
+        <section class="result-section website-preview-section" id="websitePreviewSection">
+          <div class="panel-head">
+            <h2>Landing <span class="accent-inline">website</span></h2>
+            <p id="websiteGenStatus">Generate a preview from your AdForge campaign.</p>
+          </div>
+          <div class="website-preview-actions approval-actions">
+            <button type="button" class="primary-btn" id="generateWebsiteBtn">Generate website</button>
+            <a class="soft-btn hidden" id="websiteOpenTab" href="#" target="_blank" rel="noopener noreferrer">Open preview in new tab</a>
+          </div>
+          <iframe
+            id="websitePreviewFrame"
+            class="website-preview-frame hidden"
+            title="Generated landing preview"
+            sandbox="allow-scripts allow-same-origin allow-popups"
+          ></iframe>
         </section>
       </main>
     </div>

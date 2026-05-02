@@ -1,3 +1,5 @@
+import '../lib/loadDotenv.js'
+
 import express from 'express'
 
 import { executeImportGoogleMapsBusinessWorkflow } from '../botpress/workflows/importGoogleMapsBusiness.js'

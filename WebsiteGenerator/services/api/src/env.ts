@@ -2,8 +2,11 @@ import { z } from 'zod'
 import path from 'node:path'
 
 const EnvSchema = z.object({
-  /** Adresse d’écoute (ex. `0.0.0.0` pour toutes les interfaces, `127.0.0.1` pour local uniquement). */
-  HOST: z.string().default('0.0.0.0'),
+  /** Adresse d’écoute : défaut **`0.0.0.0`** (LAN + local). Chaîne vide → `0.0.0.0`. */
+  HOST: z
+    .string()
+    .default('0.0.0.0')
+    .transform((s) => (typeof s === 'string' && s.trim() !== '' ? s.trim() : '0.0.0.0')),
   PORT: z.coerce.number().default(8080),
   GENERATED_SITES_ROOT: z.string().default(path.resolve(process.cwd(), '../../generated-sites')),
   MAX_FIX_ITERATIONS: z.coerce.number().default(3),

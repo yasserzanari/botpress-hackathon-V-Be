@@ -1,5 +1,6 @@
 import { AdCopyCard } from "./AdCopyCard";
 import { InstagramPreviewGrid } from "./InstagramPreview";
+import { LoadingWorkflow, type WorkflowProgressSnapshot } from "./LoadingWorkflow";
 import { RecommendationPanel } from "./RecommendationPanel";
 import { ResultGallery } from "./ResultGallery";
 import { SectionLoader } from "./SectionLoader";
@@ -30,6 +31,9 @@ export interface StreamingPartial {
 interface CampaignResultsViewProps {
   partial: StreamingPartial;
   isStreaming: boolean;
+  /** Temps écoulé depuis le début du flux SSE (barre de progression). */
+  streamingElapsedSeconds?: number;
+  workflowProgress?: WorkflowProgressSnapshot | null;
   savedCampaign?: CampaignResult | null;
   onNewCampaign: () => void;
 }
@@ -37,6 +41,8 @@ interface CampaignResultsViewProps {
 export function CampaignResultsView({
   partial,
   isStreaming,
+  streamingElapsedSeconds = 0,
+  workflowProgress = null,
   savedCampaign,
   onNewCampaign,
 }: CampaignResultsViewProps) {
@@ -64,8 +70,16 @@ export function CampaignResultsView({
 
   const loading = (hasData: boolean) => isStreaming && !hasData;
 
+  const competitorLine = (display.marketResearch?.competitorInsights ?? []).join(" | ");
+  const audienceSignalsLine = (display.marketResearch?.audienceSignals ?? []).join(" | ");
+  const opportunitiesLine = (display.marketResearch?.opportunities ?? []).join(" | ");
+
   return (
     <main className="container results-layout">
+      {isStreaming ? (
+        <LoadingWorkflow elapsedSeconds={streamingElapsedSeconds} progress={workflowProgress} />
+      ) : null}
+
       <header className="header-row results-page-head">
         <div className="hero">
           <span className="eyebrow">AdForge AI · Livrables</span>
@@ -118,9 +132,18 @@ export function CampaignResultsView({
               {display.marketResearch.recommendedPositioning}
             </p>
             <p>
-              <strong>Insights concurrents:</strong>{" "}
-              {display.marketResearch.competitorInsights.join(" | ")}
+              <strong>Insights concurrents:</strong> {competitorLine || "—"}
             </p>
+            {audienceSignalsLine ? (
+              <p>
+                <strong>Signaux audience:</strong> {audienceSignalsLine}
+              </p>
+            ) : null}
+            {opportunitiesLine ? (
+              <p>
+                <strong>Opportunites:</strong> {opportunitiesLine}
+              </p>
+            ) : null}
           </section>
         )
       )}
@@ -147,18 +170,19 @@ export function CampaignResultsView({
           <section className="results-section">
             <h2 className="results-section__title">Angles + Textes publicitaires</h2>
             <div className="grid">
-              {display.adAngles.map((angle) => {
-                const copy = display.adCopy!.find((item) => item.angleId === angle.id);
-                if (!copy) return null;
-                return <AdCopyCard key={angle.id} angle={angle} copy={copy} />;
-              })}
+              {display.adAngles
+                .filter((angle) => display.adCopy!.some((item) => item.angleId === angle.id))
+                .map((angle) => {
+                  const copy = display.adCopy!.find((item) => item.angleId === angle.id)!;
+                  return <AdCopyCard key={angle.id} angle={angle} copy={copy} />;
+                })}
             </div>
           </section>
         )
       )}
 
       {loading(Boolean(display.generatedImages?.length)) ? (
-        <SectionLoader title="Generation des images (Nano Banana 2)" />
+        <SectionLoader title="Generation des images (Nano Banana 1)" />
       ) : (
         display.generatedImages &&
         display.generatedImages.length > 0 && (

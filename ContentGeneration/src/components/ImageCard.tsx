@@ -21,7 +21,7 @@ export function ImageCard({ image }: ImageCardProps) {
         {image.conceptDescription}
       </p>
       <details className="prompt-details">
-        <summary>Prompt Nano Banana</summary>
+        <summary>Prompt Nano Banana 1</summary>
         <p className="prompt-snippet">{image.prompt}</p>
       </details>
       <div className="card-actions">

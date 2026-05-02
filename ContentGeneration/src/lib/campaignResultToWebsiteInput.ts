@@ -7,7 +7,8 @@ function cap(s: string, max: number): string {
 
 function isUsableAssetUrl(url: string): boolean {
   const u = url.trim();
-  return u.startsWith("http://") || u.startsWith("https://") || u.startsWith("data:");
+  /** Seules les URLs réseau : fichiers locaux servis via `/api/campaign-assets/…` ou HTTP distant. */
+  return u.startsWith("http://") || u.startsWith("https://");
 }
 
 /**
@@ -75,12 +76,22 @@ export function campaignResultToWebsiteInput(result: CampaignResult): Record<str
     alt: cap(`${company.companyName} gallery ${i + 1}`, 120),
   }));
 
+  const businessName =
+    cap(String(company.companyName ?? "").trim(), 160) ||
+    cap(marketingAnalysis.positioning, 80) ||
+    "Brand";
+  const tagline =
+    cap(company.shortDescription, 200) ||
+    cap(company.mainOffer, 200) ||
+    cap(marketingAnalysis.positioning, 200) ||
+    `${businessName} — value proposition`;
+
   return {
     business: {
-      name: company.companyName,
-      tagline: cap(company.shortDescription, 200),
-      industry: company.industry,
-      tone,
+      name: businessName,
+      tagline,
+      industry: cap(String(company.industry ?? "").trim(), 120) || "Business",
+      tone: cap(String(tone ?? "").trim(), 80) || "premium",
     },
     content: {
       sections: {

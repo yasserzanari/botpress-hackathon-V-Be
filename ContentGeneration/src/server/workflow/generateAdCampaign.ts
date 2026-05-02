@@ -1,6 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { parseJsonFromGemini } from "../../lib/geminiJson";
 import { generateGeminiText, isMockModeEnabled } from "../../lib/geminiTextClient";
 import { generateImageWithNanoBanana } from "../../lib/nanoBananaClient";
+import {
+  persistAllBriefHttpAndDataAssets,
+  publicCampaignAssetUrl,
+  tryPersistRemoteHttpImage,
+  writeDataUrlToCampaignImage,
+} from "../../lib/campaignAssetStorage";
 import { triggerBotpressWorkflow } from "../../lib/botpressClient";
 import {
   buildMarketResearchPrompt,
@@ -11,12 +18,14 @@ import {
   buildMarketingAnalysisPrompt,
   buildTotalSummaryPrompt,
 } from "../../lib/promptBuilders";
-import type { WorkflowProgressEvent } from "../../types/workflow";
+import { estimateWorkflowRemainingSeconds } from "../../lib/workflowProgressEta";
+import type { WorkflowProgressEvent, WorkflowProgressStep } from "../../types/workflow";
 import type {
   AdAngle,
   AdCopyItem,
   AdFormat,
   CampaignBrief,
+  CampaignResult,
   FinalRecommendation,
   GeneratedImage,
   ImagePromptItem,
@@ -208,24 +217,94 @@ export interface GenerateWorkflowOptions {
 export async function generateAdCampaignWorkflow(
   brief: CampaignBrief,
   options: GenerateWorkflowOptions = {},
-) {
-  const emit = (event: WorkflowProgressEvent) => {
-    options.onProgress?.(event);
+): Promise<{
+  campaignPayload: Omit<CampaignResult, "id" | "createdAt">;
+  campaignId: string;
+}> {
+  const DEFAULT_N_IMAGES = 8;
+  let completedMajorSteps = 0;
+  let milestonesTotal = 8 + DEFAULT_N_IMAGES;
+  let knownImageTotal = DEFAULT_N_IMAGES;
+
+  const LOG: Record<WorkflowProgressStep, string> = {
+    botpress: "[generate_ad_campaign] Botpress workflow trigger",
+    marketResearch: "[generate_ad_campaign] Market research (Gemini 3 Pro + search tool)",
+    marketingAnalysis: "[generate_ad_campaign] Marketing analysis",
+    adAngles: "[generate_ad_campaign] Angles + copy",
+    adCopy: "[generate_ad_campaign] Angles + copy",
+    imagePrompts: "[generate_ad_campaign] Image concepts + prompts",
+    generatedImages: "[generate_ad_campaign] Nano Banana 1 image generation",
+    finalRecommendation: "[generate_ad_campaign] Final recommendation",
+    totalSummary: "[generate_ad_campaign] Total summary (last LLM)",
   };
 
-  const normalizedBrief = brief;
+  function emitWorkflow(
+    step: WorkflowProgressStep,
+    phase: "start" | "done" | "progress",
+    payload?: unknown,
+    subtitle?: string,
+    nanoImagesDone?: number,
+  ) {
+    const base = LOG[step];
+    const label =
+      phase === "done"
+        ? `${base} — terminé`
+        : phase === "progress"
+          ? `${base} — en cours`
+          : `${base} — en cours`;
 
-  emit({ step: "botpress", phase: "start" });
-  console.log("[generate_ad_campaign] Botpress workflow trigger");
+    const milestonesCompletedDisplay = phase === "done" ? completedMajorSteps + 1 : completedMajorSteps;
+    const activeStepNumber =
+      phase === "done" ? milestonesCompletedDisplay : Math.min(milestonesTotal, completedMajorSteps + 1);
+
+    const imagesCompletedForEta =
+      step !== "generatedImages"
+        ? 0
+        : typeof nanoImagesDone === "number"
+          ? nanoImagesDone
+          : Math.max(0, completedMajorSteps - 6);
+
+    const phaseForEta = phase === "progress" ? "progress" : phase === "start" ? "start" : "done";
+
+    const eta = estimateWorkflowRemainingSeconds({
+      step,
+      phase: phaseForEta,
+      imageTotal: knownImageTotal,
+      imagesCompleted: imagesCompletedForEta,
+    });
+
+    const evt: WorkflowProgressEvent = {
+      step,
+      phase,
+      payload,
+      label,
+      subtitle,
+      milestonesCompleted: milestonesCompletedDisplay,
+      milestonesTotal,
+      activeStepNumber,
+      estimatedRemainingSeconds: eta,
+    };
+    options.onProgress?.(evt);
+
+    if (phase === "done") {
+      completedMajorSteps += 1;
+    }
+  }
+
+  const campaignId = randomUUID();
+  const normalizedBrief = await persistAllBriefHttpAndDataAssets(brief, campaignId);
+
+  emitWorkflow("botpress", "start");
+  console.log(LOG.botpress);
   const bp = await triggerBotpressWorkflow(normalizedBrief);
   if (!bp.success) {
     const detail = bp.error?.trim() ? bp.error : "erreur inconnue Botpress";
     throw new Error(`Botpress — ${detail}`);
   }
-  emit({ step: "botpress", phase: "done" });
+  emitWorkflow("botpress", "done");
 
-  emit({ step: "marketResearch", phase: "start" });
-  console.log("[generate_ad_campaign] Market research (Gemini 3 Pro + search tool)");
+  emitWorkflow("marketResearch", "start");
+  console.log(LOG.marketResearch);
   let marketResearch: MarketResearch;
   if (isMockModeEnabled()) {
     marketResearch = mockMarketResearch(normalizedBrief);
@@ -244,27 +323,30 @@ export async function generateAdCampaignWorkflow(
       });
     }
   }
-  emit({ step: "marketResearch", phase: "done", payload: marketResearch });
+  emitWorkflow("marketResearch", "done", marketResearch);
 
-  emit({ step: "marketingAnalysis", phase: "start" });
-  console.log("[generate_ad_campaign] Marketing analysis");
+  emitWorkflow("marketingAnalysis", "start");
+  console.log(LOG.marketingAnalysis);
   const marketingAnalysis: MarketingAnalysis = isMockModeEnabled()
     ? mockAnalysis(brief)
     : await geminiJson<MarketingAnalysis>(buildMarketingAnalysisPrompt(normalizedBrief));
-  emit({ step: "marketingAnalysis", phase: "done", payload: marketingAnalysis });
+  emitWorkflow("marketingAnalysis", "done", marketingAnalysis);
 
-  emit({ step: "anglesCopy", phase: "start" });
-  console.log("[generate_ad_campaign] Angles + copy");
+  emitWorkflow("adAngles", "start", undefined, "Génération des angles (Gemini 3 Pro)");
+  console.log(LOG.adAngles);
   const adAngles: AdAngle[] = isMockModeEnabled()
     ? mockAngles()
     : await geminiJson<AdAngle[]>(buildAdAnglesPrompt(normalizedBrief, marketingAnalysis));
+  emitWorkflow("adAngles", "done", adAngles, "Angles prêts");
+
+  emitWorkflow("adCopy", "start", undefined, "Rédaction des copies publicitaires (Gemini 3 Pro)");
   const adCopy: AdCopyItem[] = isMockModeEnabled()
     ? mockCopy(adAngles)
     : await geminiJson<AdCopyItem[]>(buildAdCopyPrompt(normalizedBrief, adAngles));
-  emit({ step: "anglesCopy", phase: "done", payload: { adAngles, adCopy } });
+  emitWorkflow("adCopy", "done", { adAngles, adCopy }, "Copies prêtes");
 
-  emit({ step: "imagePrompts", phase: "start" });
-  console.log("[generate_ad_campaign] Image concepts + prompts");
+  emitWorkflow("imagePrompts", "start");
+  console.log(LOG.imagePrompts);
   const imagePromptsRaw = isMockModeEnabled()
     ? mockImagePrompts(adCopy, normalizedBrief.formats[0])
     : await geminiJson<unknown>(
@@ -273,19 +355,30 @@ export async function generateAdCampaignWorkflow(
   const imagePrompts = isMockModeEnabled()
     ? (imagePromptsRaw as ImagePromptItem[])
     : normalizeImagePrompts(imagePromptsRaw, normalizedBrief.formats[0]);
-  emit({ step: "imagePrompts", phase: "done", payload: { imagePrompts } });
 
-  emit({ step: "generatedImages", phase: "start", payload: { total: imagePrompts.length } });
-  console.log("[generate_ad_campaign] Nano Banana 2 image generation");
+  knownImageTotal = imagePrompts.length;
+  milestonesTotal = 8 + knownImageTotal;
+  emitWorkflow("imagePrompts", "done", { imagePrompts }, `${knownImageTotal} concept(s) image`);
+
+  emitWorkflow("generatedImages", "start", { total: imagePrompts.length }, `${imagePrompts.length} appel(s) Nano Banana prévu(s)`, 0);
+  console.log(LOG.generatedImages);
   const generatedImages: GeneratedImage[] = [];
   for (const promptItem of imagePrompts) {
     try {
       const image = await generateImageWithNanoBanana(promptItem.prompt, promptItem.aspectRatio);
+      let imageUrl = image.imageUrl;
+      const stem = `gen-${promptItem.angleId}-${promptItem.usage}-${generatedImages.length}`;
+      if (imageUrl.trim().startsWith("data:")) {
+        const fn = await writeDataUrlToCampaignImage(imageUrl, campaignId, stem);
+        imageUrl = publicCampaignAssetUrl(campaignId, fn);
+      } else if (/^https?:\/\//i.test(imageUrl.trim())) {
+        imageUrl = await tryPersistRemoteHttpImage(imageUrl, campaignId, stem);
+      }
       generatedImages.push({
         angleId: promptItem.angleId,
         format: promptItem.aspectRatio,
         prompt: promptItem.prompt,
-        imageUrl: image.imageUrl,
+        imageUrl,
         usage: promptItem.usage,
         conceptTitle: promptItem.conceptTitle,
         conceptDescription: promptItem.conceptDescription,
@@ -302,11 +395,17 @@ export async function generateAdCampaignWorkflow(
         conceptDescription: promptItem.conceptDescription,
       });
     }
-    emit({ step: "generatedImages", phase: "done", payload: { images: [...generatedImages] } });
+    emitWorkflow(
+      "generatedImages",
+      "done",
+      { images: [...generatedImages] },
+      `Nano Banana ${generatedImages.length}/${imagePrompts.length} (appel API image)`,
+      generatedImages.length,
+    );
   }
 
-  emit({ step: "finalRecommendation", phase: "start" });
-  console.log("[generate_ad_campaign] Final recommendation");
+  emitWorkflow("finalRecommendation", "start");
+  console.log(LOG.finalRecommendation);
   const finalRecommendation: FinalRecommendation = isMockModeEnabled()
     ? mockRecommendation()
     : await geminiJson<FinalRecommendation>(
@@ -316,10 +415,10 @@ export async function generateAdCampaignWorkflow(
           adCopy,
         }),
       );
-  emit({ step: "finalRecommendation", phase: "done", payload: finalRecommendation });
+  emitWorkflow("finalRecommendation", "done", finalRecommendation);
 
-  emit({ step: "totalSummary", phase: "start" });
-  console.log("[generate_ad_campaign] Total summary (last LLM)");
+  emitWorkflow("totalSummary", "start");
+  console.log(LOG.totalSummary);
   const totalSummary = isMockModeEnabled()
     ? "Campagne complete generee: market research, concepts visuels ads/social/portfolio, images et recommandation de test."
     : (
@@ -331,17 +430,20 @@ export async function generateAdCampaignWorkflow(
           }),
         )
       ).totalSummary;
-  emit({ step: "totalSummary", phase: "done", payload: { totalSummary } });
+  emitWorkflow("totalSummary", "done", { totalSummary });
 
   return {
-    brief: normalizedBrief,
-    marketResearch,
-    marketingAnalysis,
-    adAngles,
-    adCopy,
-    imagePrompts,
-    generatedImages,
-    finalRecommendation,
-    totalSummary,
+    campaignId,
+    campaignPayload: {
+      brief: normalizedBrief,
+      marketResearch,
+      marketingAnalysis,
+      adAngles,
+      adCopy,
+      imagePrompts,
+      generatedImages,
+      finalRecommendation,
+      totalSummary,
+    },
   };
 }

@@ -217,9 +217,9 @@ export function InstagramPreviewGrid({ images, companyName, adCopy }: InstagramP
 
   return (
     <div className="ig-preview-grid">
-      {images.map((img) => (
+      {images.map((img, index) => (
         <InstagramPhonePost
-          key={`${img.angleId}-${img.format}-${img.usage}`}
+          key={`${img.angleId}-${img.format}-${img.usage}-${index}`}
           image={img}
           username={handle}
           caption={pickCaption(img, adCopy)}

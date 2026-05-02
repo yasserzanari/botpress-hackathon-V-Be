@@ -1,9 +1,6 @@
-import path from "node:path";
-import { config as dotenvConfig } from "dotenv";
 import { Client } from "@botpress/client";
 
-dotenvConfig({ path: path.resolve(process.cwd(), ".env") });
-dotenvConfig({ path: path.resolve(process.cwd(), ".env.local"), override: true });
+import "../src/lib/loadContentGenerationDotenv.js";
 
 async function main(): Promise<void> {
   const token = process.env.BOTPRESS_API_KEY?.trim();

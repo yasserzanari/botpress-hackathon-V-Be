@@ -13,6 +13,10 @@ function isRemotePath(p: string) {
   return /^https?:\/\//i.test(p.trim())
 }
 
+function isDataUrl(p: string) {
+  return p.trim().startsWith('data:')
+}
+
 function sanitizeBasename(file: string) {
   return path.basename(file).replaceAll(' ', '-')
 }
@@ -45,9 +49,31 @@ async function downloadToFile(url: string, dest: string) {
   await fs.writeFile(finalDest, buf)
 }
 
+async function writeDataUrlAsset(dataUrl: string, dest: string) {
+  const m = /^data:([^;,]+)(?:;[^;,]*)*;base64,(.+)$/i.exec(dataUrl.trim())
+  if (!m) throw new Error('Data URL invalide pour asset')
+
+  const mime = m[1].trim().toLowerCase()
+  let extGuess = ''
+  if (mime === 'image/svg+xml') extGuess = '.svg'
+  else if (mime === 'image/jpeg' || mime === 'image/jpg') extGuess = '.jpg'
+  else if (mime === 'image/png') extGuess = '.png'
+  else if (mime === 'image/webp') extGuess = '.webp'
+  else if (mime === 'image/gif') extGuess = '.gif'
+
+  let finalDest = dest
+  if (!path.extname(dest) && extGuess) finalDest = `${dest}${extGuess}`
+
+  const buf = Buffer.from(m[2], 'base64')
+  await fs.mkdir(path.dirname(finalDest), { recursive: true })
+  await fs.writeFile(finalDest, buf)
+}
+
 async function copyOrFetch(src: string, dest: string) {
-  if (isRemotePath(src)) return await downloadToFile(src.trim(), dest)
-  await safeCopy(src, dest)
+  const t = src.trim()
+  if (t.startsWith('data:')) return await writeDataUrlAsset(t, dest)
+  if (isRemotePath(t)) return await downloadToFile(t, dest)
+  await safeCopy(t, dest)
 }
 
 function remoteBasename(urlStr: string) {
@@ -70,7 +96,13 @@ export async function copyAssetsToProject(input: WebsiteInput, projectAssetsDir:
 
   if (input.assets.logo?.path) {
     const src = input.assets.logo.path
-    const fn = `logo-${isRemotePath(src) ? sanitizeBasename(remoteBasename(src)) : localBasename(src)}`
+    const fn = `logo-${
+      isDataUrl(src)
+        ? `inline-${Date.now()}`
+        : isRemotePath(src)
+          ? sanitizeBasename(remoteBasename(src))
+          : localBasename(src)
+    }`
     const dest = path.join(projectAssetsDir, fn)
     await copyOrFetch(src, dest)
     const actualFileName = sanitizeBasename(await pickExistingAssetFile(projectAssetsDir, fn))
@@ -81,7 +113,13 @@ export async function copyAssetsToProject(input: WebsiteInput, projectAssetsDir:
 
   if (input.assets.hero?.path) {
     const src = input.assets.hero.path
-    const fn = `hero-${isRemotePath(src) ? sanitizeBasename(remoteBasename(src)) : localBasename(src)}`
+    const fn = `hero-${
+      isDataUrl(src)
+        ? `inline-${Date.now()}`
+        : isRemotePath(src)
+          ? sanitizeBasename(remoteBasename(src))
+          : localBasename(src)
+    }`
     const dest = path.join(projectAssetsDir, fn)
     await copyOrFetch(src, dest)
     const actualFileName = sanitizeBasename(await pickExistingAssetFile(projectAssetsDir, fn))
@@ -93,7 +131,13 @@ export async function copyAssetsToProject(input: WebsiteInput, projectAssetsDir:
   const gallery = (input.assets.gallery ?? []).slice(0, 12)
   for (const g of gallery) {
     const src = g.path
-    const fn = `gallery-${isRemotePath(src) ? sanitizeBasename(remoteBasename(src)) : localBasename(src)}`
+    const fn = `gallery-${
+      isDataUrl(src)
+        ? `inline-${Date.now()}-${copied.gallery.length}`
+        : isRemotePath(src)
+          ? sanitizeBasename(remoteBasename(src))
+          : localBasename(src)
+    }`
     const dest = path.join(projectAssetsDir, fn)
     await copyOrFetch(src, dest)
     const actualFileName = sanitizeBasename(await pickExistingAssetFile(projectAssetsDir, fn))
