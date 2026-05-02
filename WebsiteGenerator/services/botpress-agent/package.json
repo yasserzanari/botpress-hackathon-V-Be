@@ -1,0 +1,29 @@
+{
+  "name": "@website-generator/botpress-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/bundle/server.cjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && npx --yes esbuild@0.25.10 src/http/server.ts --bundle --platform=node --format=cjs --outfile=dist/bundle/server.cjs --log-level=warning",
+    "dev": "node dist/bundle/server.cjs",
+    "start": "node dist/bundle/server.cjs",
+    "verify:imports": "tsx scripts/verify-botpress.ts"
+  },
+  "dependencies": {
+    "@botpress/runtime": "^1.18.2",
+    "@botpress/sdk": "^6.8.0",
+    "@website-generator/adk": "0.1.0",
+    "cheerio": "^1.1.2",
+    "dotenv": "^17.4.2",
+    "express": "^5.1.0",
+    "nanoid": "^5.1.5",
+    "zod": "^4.4.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3"
+  }
+}

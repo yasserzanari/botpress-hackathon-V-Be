@@ -1,0 +1,7 @@
+{
+  "input": "Café Olimpico Montréal",
+  "preferredLanguage": "fr",
+  "targetGeoFallback": "Montréal, Québec, Canada",
+  "objectiveHint": "local_clients",
+  "formatHints": ["4:5", "9:16"]
+}

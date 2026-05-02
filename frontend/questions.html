@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Questions - V!BE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;1,400;1,500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-page="questions">
+    <div class="page-shell">
+      <div class="bg-band bg-band-one" aria-hidden="true"></div>
+      <div class="bg-band bg-band-two" aria-hidden="true"></div>
+      <div class="bg-band bg-band-three" aria-hidden="true"></div>
+      <div class="doodle doodle-star" aria-hidden="true">✦</div>
+      <div class="doodle doodle-swirl" aria-hidden="true">⟲</div>
+      <div class="doodle doodle-dot" aria-hidden="true">●</div>
+
+      <header class="top-nav">
+        <a class="brand-mark" href="./index.html" aria-label="V!BE home">
+          <img src="./assets/logo-vibe.svg" alt="V!BE" />
+        </a>
+        <nav class="nav-pills">
+          <a href="./how-it-works.html" class="nav-pill">How It Works</a>
+          <a href="./questions.html" class="nav-pill">Questions</a>
+          <a href="./results.html" class="nav-pill">Results</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="wizard-section" id="brandWizard">
+          <div class="panel-head">
+            <h2>Brand <span class="accent-inline">intake</span></h2>
+          </div>
+          <div class="form-intro">
+            <p>Estimated time: 2-3 minutes</p>
+            <p>Fields are optional unless marked required in your final backend flow.</p>
+          </div>
+          <div class="progress-wrap" aria-label="form progress">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <p class="progress-text" id="progressText">Step 1 of 3</p>
+
+          <form id="brandForm" novalidate>
+            <fieldset class="question-step active" data-step="1">
+              <legend>Core Business</legend>
+              <p class="step-helper">Tell us what your business is and who it serves.</p>
+              <div class="field-grid two-col">
+                <label>
+                  Business name
+                  <input name="businessName" type="text" placeholder="e.g. Bloom & Byte" />
+                </label>
+                <label>
+                  Business type
+                  <input name="businessType" type="text" placeholder="e.g. Online bakery" />
+                </label>
+                <label>
+                  Location
+                  <input name="location" type="text" placeholder="e.g. Montreal, Canada" />
+                </label>
+                <label>
+                  Target customer
+                  <textarea name="targetCustomer" placeholder="Who do you serve?" rows="3"></textarea>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="question-step" data-step="2">
+              <legend>Brand Direction</legend>
+              <p class="step-helper">Define tone, offer, and current visual references.</p>
+              <div class="field-grid">
+                <label>
+                  Style / vibe
+                  <textarea name="styleVibe" placeholder="Professional? Bold? Minimal? Premium?" rows="3"></textarea>
+                </label>
+                <label>
+                  Product / service description
+                  <textarea name="description" placeholder="Describe your core offer and value." rows="3"></textarea>
+                </label>
+                <label>
+                  Existing logo notes or URL
+                  <input name="logo" type="text" placeholder="Optional" />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="question-step" data-step="3">
+              <legend>Assets and Channels</legend>
+              <p class="step-helper">Upload references and choose where you want to publish first.</p>
+              <label>
+                Existing images
+                <div class="upload-zone" id="imageDropZone" role="button" tabindex="0">
+                  <input id="imageUploadInput" name="images" type="file" accept="image/*" multiple class="file-input-hidden" />
+                  <p class="upload-title">Drag and drop images</p>
+                  <p class="upload-subtitle">or click to browse files</p>
+                </div>
+                <ul id="imageList" class="image-list"></ul>
+              </label>
+              <label>
+                Priority channels
+                <div class="check-grid">
+                  <label class="check-item"><input type="checkbox" name="channels" value="LinkedIn" />LinkedIn</label>
+                  <label class="check-item"><input type="checkbox" name="channels" value="Instagram" />Instagram</label>
+                  <label class="check-item"><input type="checkbox" name="channels" value="X" />X</label>
+                  <label class="check-item"><input type="checkbox" name="channels" value="Facebook" />Facebook</label>
+                  <label class="check-item"><input type="checkbox" name="channels" value="TikTok" />TikTok</label>
+                  <label class="check-item"><input type="checkbox" name="channels" value="Website" />Website</label>
+                </div>
+              </label>
+            </fieldset>
+
+            <div class="wizard-actions">
+              <button class="soft-btn" type="button" id="prevBtn">Back</button>
+              <button class="primary-btn" type="button" id="nextBtn">Next</button>
+              <button class="primary-btn hidden" type="submit" id="generateBtn">Generate Brand Plan</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

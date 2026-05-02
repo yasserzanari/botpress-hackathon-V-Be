@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Results - V!BE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;1,400;1,500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-page="results">
+    <div class="page-shell">
+      <div class="bg-band bg-band-one" aria-hidden="true"></div>
+      <div class="bg-band bg-band-two" aria-hidden="true"></div>
+      <div class="bg-band bg-band-three" aria-hidden="true"></div>
+      <div class="doodle doodle-star" aria-hidden="true">✦</div>
+      <div class="doodle doodle-swirl" aria-hidden="true">⟲</div>
+      <div class="doodle doodle-dot" aria-hidden="true">●</div>
+
+      <header class="top-nav">
+        <a class="brand-mark" href="./index.html" aria-label="V!BE home">
+          <img src="./assets/logo-vibe.svg" alt="V!BE" />
+        </a>
+        <nav class="nav-pills">
+          <a href="./how-it-works.html" class="nav-pill">How It Works</a>
+          <a href="./questions.html" class="nav-pill">Questions</a>
+          <a href="./results.html" class="nav-pill">Results</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="result-section" id="results">
+          <div class="panel-head">
+            <h2>Generated brand <span class="accent-inline">strategy</span></h2>
+            <p id="statusMessage">Your custom plan is ready to review.</p>
+          </div>
+          <article class="strategy-card" id="strategyCard">
+            <p>Start on the Questions page to generate a new strategy.</p>
+          </article>
+          <div class="approval-actions" id="approvalActions">
+            <button class="primary-btn" id="approvePlanBtn">Approve Plan</button>
+            <button class="soft-btn" id="regenerateBtn">Regenerate Plan</button>
+          </div>
+        </section>
+
+        <section class="channels-section hidden" id="channelsSection">
+          <div class="panel-head">
+            <h2>Publishing <span class="accent-inline">blueprint</span></h2>
+            <p>Your approved rollout is organized by channel and best posting windows.</p>
+          </div>
+          <div class="channel-stack" id="channelStack"></div>
+        </section>
+      </main>
+    </div>
+
+    <template id="channelStackTemplate">
+      <article class="channel-stack-item">
+        <div class="channel-stack-head">
+          <h3 class="channel-name"></h3>
+          <p class="channel-format"></p>
+        </div>
+        <ul class="schedule-list"></ul>
+      </article>
+    </template>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

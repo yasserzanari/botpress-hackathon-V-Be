@@ -1,0 +1,28 @@
+# Dépendances
+node_modules/
+**/node_modules/
+
+# Variables d'environnement (ne jamais versionner les secrets)
+.env
+.env.*
+!.env.example
+
+# Builds
+dist/
+**/dist/
+build/
+**/build/
+.next/
+**/.next/
+
+# Sorties locales du générateur
+generated-sites/
+**/generated-sites/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Artefacts locaux de test
+.cursor-gen-test-payload.json

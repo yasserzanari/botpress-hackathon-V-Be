@@ -1,0 +1,24 @@
+{
+  "name": "website-generator-system",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Botpress ADK workflow orchestrator + Express API to generate premium landing pages.",
+  "workspaces": [
+    "services/*"
+  ],
+  "scripts": {
+    "dev": "npm run -w @website-generator/adk build && npm run -w @website-generator/botpress-agent build && concurrently -n api,bridge \"npm run dev -w @website-generator/api\" \"npm run dev -w @website-generator/botpress-agent\"",
+    "dev:api": "npm run -w @website-generator/adk build && npm run dev -w @website-generator/api",
+    "dev:bridge": "npm run dev -w @website-generator/botpress-agent",
+    "build": "npm run -ws build",
+    "start": "npm run -w @website-generator/adk build && npm run -w @website-generator/api start",
+    "test:smoke": "npm run -w @website-generator/adk build && npm run -w @website-generator/botpress-agent build && npm run -w @website-generator/api test:smoke",
+    "test:smoke:matrix": "node scripts/smoke-matrix.cjs",
+    "verify:botpress": "npm run verify:imports -w @website-generator/botpress-agent",
+    "test:manual:botpress-live": "node scripts/manual-botpress-live.cjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
+
